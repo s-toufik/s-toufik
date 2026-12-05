@@ -115,7 +115,7 @@
       "llm"
     ],
     "telemetry": [
-      "otel-collector",
+      "alloy",
       "tempo",
       "grafana"
     ]
