@@ -21,10 +21,12 @@
 
 ## The homelab
 
-**[homelab-infra](https://github.com/s-toufik/homelab-infra)** runs the whole platform on one k3s node, deploying every release with helmfile and the charts from **[kube-charts](https://github.com/s-toufik/kube-charts)**. The map below is read from that helmfile every day. The numbered pods light up in turn to follow one question, from sign-in to the model, and then its trace lands in Tempo.
+**[homelab-infra](https://github.com/s-toufik/homelab-infra)** runs the whole platform on two servers in one k3s cluster, reachable only over Tailscale. Argo CD deploys its newest release tag: sign-in with Keycloak for every app and every platform UI, secrets in OpenBao, PostgreSQL, Kafka, Prometheus, Loki and Tempo, local models behind llama-swap. Every app is built on the chart from **[kube-charts](https://github.com/s-toufik/kube-charts)** and released by the shared workflows of **[ci-workflows](https://github.com/s-toufik/ci-workflows)**: a tag on main builds, scans, signs and deploys it.
+
+The map below is read every day from homelab-infra's `gitops/values.yaml`, one Argo CD application per chip. The numbered ones light up in turn to follow one question, from the browser to the model, and then its trace lands in Tempo.
 
 <div align="center">
-  <a href="https://github.com/s-toufik/homelab-infra"><img src="cards/cluster.svg" width="100%" alt="Every Helm release on the homelab-infra k3s node, grouped by namespace, with the path of one question through the cluster" /></a>
+  <a href="https://github.com/s-toufik/homelab-infra"><img src="cards/cluster.svg" width="100%" alt="Every Argo CD application of the homelab k3s cluster, grouped by namespace, with the path of one question through the cluster" /></a>
 </div>
 
 ## Nexus, my knowledge hub
@@ -38,14 +40,18 @@
 ## Repositories
 
 **Agents**
-- [agent-runtime](https://github.com/s-toufik/agent-runtime): planning, execution, reflection and decision-making workflows that produce reliable answers
+- [agent-runtime](https://github.com/s-toufik/agent-runtime): planning, execution, reflection and decision-making workflows that produce reliable answers; a supervisor delegates to specialist agents over A2A
 - [agent-toolbox](https://github.com/s-toufik/agent-toolbox): the MCP tool server the agent calls
 
 **Homelab**
-- [homelab-ui](https://github.com/s-toufik/homelab-ui): the front door, with every tool as a page and the agent beside it
-- [homelab-infra](https://github.com/s-toufik/homelab-infra): the whole platform on one k3s node, deployed with helmfile
-- [kube-charts](https://github.com/s-toufik/kube-charts): the Helm charts the homelab runs on
+- [homelab-ui](https://github.com/s-toufik/homelab-ui): the portal: the assistant and its agents, Tasker, Kitchen, issues, and a launcher for every platform UI
+- [homelab-infra](https://github.com/s-toufik/homelab-infra): the whole platform on two servers in one k3s cluster, deployed by Argo CD
+- [kube-charts](https://github.com/s-toufik/kube-charts): the app chart every homelab app is built on
+- [ci-workflows](https://github.com/s-toufik/ci-workflows): the shared checks and the signed, scanned releases that deploy themselves
 - [kitchen-atelier](https://github.com/s-toufik/kitchen-atelier): the backend behind the homelab's recipe and nutrition studio
+- [tasker-service](https://github.com/s-toufik/tasker-service): runs the portal's Tasker workflows on the server, on a schedule or on demand
+- [notification-service](https://github.com/s-toufik/notification-service): delivers notifications to Slack and email, asked for over Kafka
+- [portal-service](https://github.com/s-toufik/portal-service): the portal's own data: preferences and reported issues
 
 **Knowledge**
 - [nexus](https://github.com/s-toufik/nexus): my knowledge hub, an Obsidian vault of projects, ideas, learning paths and sources
@@ -97,12 +103,13 @@
 <img src="https://img.shields.io/badge/Kubernetes-326CE5?style=for-the-badge&logo=kubernetes&logoColor=white" alt="Kubernetes" />
 <img src="https://img.shields.io/badge/Helm-0F1689?style=for-the-badge&logo=helm&logoColor=white" alt="Helm" />
 <img src="https://img.shields.io/badge/PostgreSQL-4169E1?style=for-the-badge&logo=postgresql&logoColor=white" alt="PostgreSQL" />
-<img src="https://img.shields.io/badge/MongoDB-47A248?style=for-the-badge&logo=mongodb&logoColor=white" alt="MongoDB" />
 <img src="https://img.shields.io/badge/Kafka-231F20?style=for-the-badge&logo=apachekafka&logoColor=white" alt="Kafka" />
 <img src="https://img.shields.io/badge/Grafana-F46800?style=for-the-badge&logo=grafana&logoColor=white" alt="Grafana" />
 <img src="https://img.shields.io/badge/Prometheus-E6522C?style=for-the-badge&logo=prometheus&logoColor=white" alt="Prometheus" />
 <img src="https://img.shields.io/badge/OpenTelemetry-425CC7?style=for-the-badge&logo=opentelemetry&logoColor=white" alt="OpenTelemetry" />
 <img src="https://img.shields.io/badge/Tailscale-242424?style=for-the-badge&logo=tailscale&logoColor=white" alt="Tailscale" />
 <img src="https://img.shields.io/badge/k3s-FFC61C?style=for-the-badge&logo=k3s&logoColor=black" alt="k3s" />
-<img src="https://img.shields.io/badge/Caddy-1F88C0?style=for-the-badge&logo=caddy&logoColor=white" alt="Caddy" />
+<img src="https://img.shields.io/badge/Argo%20CD-EF7B4D?style=for-the-badge&logo=argo&logoColor=white" alt="Argo CD" />
+<img src="https://img.shields.io/badge/Ansible-EE0000?style=for-the-badge&logo=ansible&logoColor=white" alt="Ansible" />
+<img src="https://img.shields.io/badge/OpenBao-2E3440?style=for-the-badge" alt="OpenBao" />
 <img src="https://img.shields.io/badge/Keycloak-4D4D4D?style=for-the-badge&logo=keycloak&logoColor=white" alt="Keycloak" />

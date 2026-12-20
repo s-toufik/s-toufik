@@ -1,14 +1,14 @@
 {
   "name": "Toufik Saouchi · software engineer",
-  "tagline": "I build AI agents and the single-server platform they run on.",
+  "tagline": "I build AI agents and the homelab platform they run on.",
   "about": [
     "# About me",
     "I build software the way I'd like to maintain it: clear layers, small",
     "swappable parts, and tests that guard the architecture.",
     "",
-    "- AI agents: planning, tool use over MCP, self-review, explicit routing",
+    "- AI agents: planning, tool use over MCP, self-review, A2A delegation",
     "- Observability: metrics, logs and traces, end to end",
-    "- A homelab that grows into a real platform: k3s, local LLMs, data",
+    "- A homelab run like a platform: k3s, Argo CD, Keycloak, OpenBao",
     "- Hexagonal architecture · typed Python · tested boundaries"
   ],
   "featured": [
@@ -22,15 +22,28 @@
     },
     {
       "repo": "homelab-ui",
-      "role": "control · health checks"
+      "role": "portal · assistant · tasker"
     },
     {
       "repo": "homelab-infra",
-      "role": "every stack, one server"
+      "role": "k3s · argo cd · gitops",
+      "lang": "Helm"
     },
     {
       "repo": "kitchen-atelier",
       "role": "recipe · nutrition studio"
+    },
+    {
+      "repo": "tasker-service",
+      "role": "workflows · run workers"
+    },
+    {
+      "repo": "notification-service",
+      "role": "slack · email over kafka"
+    },
+    {
+      "repo": "portal-service",
+      "role": "preferences · issues"
     },
     {
       "repo": "nexus",
@@ -39,8 +52,13 @@
     },
     {
       "repo": "kube-charts",
-      "role": "charts the lab runs on",
+      "role": "the chart every app uses",
       "lang": "Helm"
+    },
+    {
+      "repo": "ci-workflows",
+      "role": "shared ci · signed releases",
+      "lang": "YAML"
     },
     {
       "repo": "pycraftcore",
@@ -86,38 +104,61 @@
   ],
   "cluster": {
     "repo": "homelab-infra",
-    "helmfile": "helmfile.yaml.gotmpl",
+    "ref": "main",
+    "values": "gitops/values.yaml",
+    "nodes": "k3s · two nodes",
     "groups": [
-      "gateway",
+      "tailscale",
       "apps",
       "llm",
-      "repository",
-      "observability",
-      "message-broker",
-      "platform"
+      "identity",
+      "databases",
+      "kafka",
+      "monitoring",
+      "telemetry",
+      "argocd",
+      "openbao"
+    ],
+    "hide": [
+      "namespaces",
+      "prometheus-operator-crds",
+      "secret-store",
+      "tailscale-config",
+      "observability"
     ],
     "rename": {
-      "cnpg": "cnpg-operator",
+      "tailscale-operator": "tailscale",
+      "portal": "portal ingress",
+      "kube-prometheus-stack": "kube-prom-stack",
+      "prometheus-blackbox-exporter": "blackbox",
+      "strimzi-kafka-operator": "strimzi",
+      "notification-service": "notifications",
+      "agent-observation": "agent-observe",
+      "plugin-barman-cloud": "barman-cloud",
       "llm": "llama-swap",
-      "postgres": "postgres (cnpg)"
+      "mcp": "mcp servers",
+      "k8s-monitoring": "alloy",
+      "postgres": "postgres (cnpg)",
+      "agent-supervisor": "supervisor",
+      "openbao-backup": "bao-backup"
     },
     "kinds": {
-      "backups": "cron",
-      "db-migrate": "job"
+      "openbao-backup": "cron"
     },
     "hops": [
-      "caddy",
-      "oauth2-proxy",
+      "tailscale-operator",
+      "portal",
       "homelab-ui",
-      "agent-runtime",
+      "agent-supervisor",
+      "agent-kitchen",
       "agent-toolbox",
-      "postgres-mcp",
+      "mcp",
       "llm"
     ],
     "telemetry": [
-      "alloy",
+      "k8s-monitoring",
       "tempo",
-      "grafana"
+      "kube-prometheus-stack"
     ]
   },
   "nexus": {

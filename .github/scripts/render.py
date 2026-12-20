@@ -1,11 +1,3 @@
-"""Render every profile card.
-
-Usage: render.py <login> <config.json> <output-dir>
-
-Each step is timed and logged. A step that fails keeps the card committed by the
-previous run instead of failing the whole job.
-"""
-
 import io
 import json
 import math
@@ -55,11 +47,7 @@ def ago(value: str) -> int:
     return (datetime.now(UTC) - datetime.fromisoformat(value.replace("Z", "+00:00"))).days
 
 
-# --- hero: a terminal session -----------------------------------------------------------------
-
-
 def about_line(line: str) -> str:
-    """One line of about.md, coloured like a terminal markdown viewer."""
     if line.startswith("# "):
         return f'<tspan fill="{SKY}" font-weight="600">{escape(line)}</tspan>'
     if line.startswith("- "):
@@ -95,7 +83,6 @@ def hero(config: dict, repositories: list[dict]) -> str:
          gap=20, pause=.15, attrs=f' fill="{FAINT}" font-size="12" letter-spacing=".08em"')
     for index, (item, repo) in enumerate(rows):
         days = ago(repo["pushed_at"])
-        # a state set in profile.json wins; otherwise it comes from the last push
         state = item.get("state") or ("ready" if days <= 14 else "idle" if days <= 90 else "dormant")
         color = {"ready": OK, "idle": WARN}.get(state, FAINT)
         if state == "ready":
@@ -142,8 +129,6 @@ def hero(config: dict, repositories: list[dict]) -> str:
 """
 
 
-# --- nexus: the knowledge hub as a graph ----------------------------------------------------
-
 NEXUS_COLORS = {"Projects": BLUE, "Knowledge": "#a78bfa", "Paths": "#34d399", "Sources": "#fbbf24",
                 "Log": "#f472b6", "System": MUTED}
 GRAPH_HEIGHT = 560
@@ -151,11 +136,10 @@ WIKILINK = re.compile(r"\[\[([^\]|#]+)")
 
 
 def vault(archive: bytes) -> dict[str, str]:
-    """Markdown notes of an Obsidian vault tarball, keyed by path inside the vault."""
     notes = {}
     with tarfile.open(fileobj=io.BytesIO(archive)) as tar:
         for member in tar.getmembers():
-            path = member.name.split("/", 1)[-1]  # drop the "<owner>-<repo>-<sha>/" prefix
+            path = member.name.split("/", 1)[-1]
             if not member.isfile() or not path.endswith(".md") or any(part.startswith(".") for part in path.split("/")):
                 continue
             notes[path] = tar.extractfile(member).read().decode("utf-8", "replace")
@@ -168,7 +152,6 @@ def nexus(config: dict, notes: dict[str, str], repo: dict | None) -> str:
     hidden = tuple(settings.get("hide_from_graph", []))
     by_title = {path.rsplit("/", 1)[-1][:-3].lower(): path for path in notes}
 
-    # the graph: every note but the repository README and the templates, linked by [[wikilinks]]
     nodes = [path for path in notes if path != "README.md" and not path.startswith(hidden)]
     edges = set()
     for path in nodes:
@@ -181,7 +164,6 @@ def nexus(config: dict, notes: dict[str, str], repo: dict | None) -> str:
         degree[a] += 1
         degree[b] += 1
 
-    # the tree: every folder and its subfolders with their note counts
     def count(prefix: str) -> int:
         return sum(1 for path in notes if path.startswith(prefix))
     tree = [f'<tspan fill="{FG}">nexus</tspan>']
@@ -197,16 +179,14 @@ def nexus(config: dict, notes: dict[str, str], repo: dict | None) -> str:
                         f'<tspan x="270" text-anchor="end" fill="{FAINT}">{count(f"{group}/{sub}/")}</tspan>')
     height = max(GRAPH_HEIGHT, 100 + len(tree) * 19 + 56)
 
-    # A tall layout: the two biggest folders above and below Home, the small ones left and right.
-    # Every cluster is a sunflower whose spacing shrinks as the vault grows, so it always fits the card.
     top_y, bottom_y, gx = 58, height - 50, 568
     gy = (top_y + bottom_y) / 2
     sizes = {g: sum(1 for p in nodes if p.startswith(g + "/")) for g in groups}
     present = sorted((g for g in groups if sizes[g]), key=lambda g: -sizes[g])
-    half = (bottom_y - top_y) / 2 - 30 - 20          # room for one big cluster: minus Home's gap and a label
-    radius = half / 2                            # the cluster's radius, its centre half-way out
+    half = (bottom_y - top_y) / 2 - 30 - 20
+    radius = half / 2
     step = min(10.5, radius / math.sqrt(max(1, max(sizes.values()) - 1)))
-    scale = max(.45, step / 10.5)                # dots shrink with the spacing
+    scale = max(.45, step / 10.5)
     centres = {}
     for group, slot in zip(present, ["top", "bottom", "left", "right", "top-left", "bottom-right", "bottom-left", "top-right"]):
         spread = step * math.sqrt(max(0, sizes[group] - 1))
@@ -219,14 +199,14 @@ def nexus(config: dict, notes: dict[str, str], repo: dict | None) -> str:
     for group, (cx, cy, spread, slot) in centres.items():
         members = sorted((p for p in nodes if p.startswith(group + "/")),
                          key=lambda p: (p != f"{group}/{group}.md", -degree[p], p))
-        for i, path in enumerate(members):  # sunflower around the folder's own index note
+        for i, path in enumerate(members):
             r, a = step * math.sqrt(i), i * 2.39996
             position[path] = (cx + r * math.cos(a), cy + r * math.sin(a))
         label_y = cy + spread + 18 if slot.startswith("bottom") else cy - spread - 9
         group_label.append(f'<text x="{cx:.0f}" y="{label_y:.0f}" text-anchor="middle" font-size="11.5" stroke="{INK}" stroke-width="4" paint-order="stroke" '
                            f'fill="{NEXUS_COLORS.get(group, MUTED)}">{escape(group)}</text>')
     for path in nodes:
-        position.setdefault(path, (gx, gy))  # Home.md and other top-level notes sit in the middle
+        position.setdefault(path, (gx, gy))
 
     def color(path: str) -> str:
         return NEXUS_COLORS.get(path.split("/", 1)[0], FG) if "/" in path else FG
@@ -235,12 +215,12 @@ def nexus(config: dict, notes: dict[str, str], repo: dict | None) -> str:
         (x1, y1), (x2, y2) = position[a], position[b]
         mx, my, dx, dy = (x1 + x2) / 2, (y1 + y2) / 2, x2 - x1, y2 - y1
         length = math.hypot(dx, dy) or 1
-        bend = (sum(map(ord, a + b)) % 41 - 20) / 20 * min(46, length * .22)  # stable per edge, fans a bundle out
+        bend = (sum(map(ord, a + b)) % 41 - 20) / 20 * min(46, length * .22)
         cx, cy = mx - dy / length * bend, my + dx / length * bend
         return (f'<path d="M{x1:.1f} {y1:.1f} Q{cx:.1f} {cy:.1f} {x2:.1f} {y2:.1f}" fill="none" '
                 f'stroke="{color(a) if "/" in a else color(b)}" stroke-opacity="{edge_opacity:.2f}" stroke-width="1"/>')
 
-    edge_opacity = max(.05, .2 * min(1.0, 150 / max(1, len(edges))))  # a dense vault stays readable
+    edge_opacity = max(.05, .2 * min(1.0, 150 / max(1, len(edges))))
     lines = "".join(curve(a, b) for a, b in sorted(edges))
     dots = []
     for index, path in enumerate(sorted(nodes, key=lambda p: degree[p])):
@@ -291,24 +271,19 @@ def nexus(config: dict, notes: dict[str, str], repo: dict | None) -> str:
 """
 
 
-# --- cluster: every helm release by namespace ------------------------------------------------
-
-
-def releases(helmfile: str) -> list[tuple[str, str]]:
-    found, inside = [], False
-    for line in helmfile.splitlines():
-        if line.startswith("releases:"):
-            inside = True
+def applications(values: str, hidden: list[str]) -> list[tuple[str, str]]:
+    found, block = [], None
+    for line in values.splitlines():
+        if re.match(r"^\S", line):
+            block = line.split(":")[0]
             continue
-        if inside and re.match(r"^\S", line):
-            inside = False
-        if not inside:
+        if block not in ("components", "apps"):
             continue
-        if match := re.match(r"^  - name:\s*([\w.-]+)", line):
-            found.append([match.group(1), "other"])
-        elif found and (match := re.search(r"labels:\s*\{[^}]*group:\s*([\w-]+)", line)):
+        if match := re.match(r"^  ([\w.-]+):\s*$", line):
+            found.append([match.group(1), "apps" if block == "apps" else "other"])
+        elif found and (match := re.match(r"^    namespace:\s*([\w-]+)", line)):
             found[-1][1] = match.group(1)
-    return [(name, group) for name, group in found]
+    return [(name, group) for name, group in found if name not in hidden]
 
 
 def cluster(config: dict, found: list[tuple[str, str]]) -> str:
@@ -322,12 +297,12 @@ def cluster(config: dict, found: list[tuple[str, str]]) -> str:
     columns = {166: 72, 496: 72}
     out = []
     for group, names in groups:
-        x = min(columns, key=lambda c: columns[c])  # masonry: the shorter column takes the next group
+        x = min(columns, key=lambda c: columns[c])
         gy = columns[x]
         h = 34 + (len(names) + 1) // 2 * 28 + 4
         out.append(f'<rect x="{x}" y="{gy}" width="{col_w}" height="{h}" rx="9" fill="{BOX}" stroke="{LINE}"/>'
                    f'<text x="{x + 12}" y="{gy + 20}" font-size="11" fill="{FAINT}" letter-spacing=".1em">ns/{escape(group.upper())}</text>'
-                   f'<text x="{x + col_w - 12}" y="{gy + 20}" font-size="11" fill="{MUTED}" text-anchor="end">{len(names)} release{"s" if len(names) > 1 else ""}</text>')
+                   f'<text x="{x + col_w - 12}" y="{gy + 20}" font-size="11" fill="{MUTED}" text-anchor="end">{len(names)} app{"s" if len(names) > 1 else ""}</text>')
         for index, name in enumerate(names):
             cx, cy = x + 10 + index % 2 * (chip_w + 8), gy + 30 + index // 2 * 28
             kind = kinds.get(name, "run")
@@ -348,6 +323,9 @@ def cluster(config: dict, found: list[tuple[str, str]]) -> str:
                 out.append(f'<circle cx="{cx + 12}" cy="{cy + 11}" r="4" fill="none" stroke="{FAINT}" stroke-width="1.4"/>'
                            f'<path d="M{cx + 10} {cy + 11}l1.5 1.5 2.5-3" stroke="{FAINT}" stroke-width="1.2" fill="none"/>')
             label = rename.get(name, name)
+            room = 14 if step else 17 if kind == "run" else 12
+            if len(label) > room:
+                label = label[:room - 1] + "…"
             out.append(f'<text x="{cx + 22}" y="{cy + 15}" font-size="11.5" fill="{FG if kind == "run" else MUTED}">{escape(label)}</text>')
             if step:
                 out.append(f'<circle cx="{cx + chip_w - 12}" cy="{cy + 11}" r="7.5" fill="{DEEP}"/>'
@@ -356,10 +334,10 @@ def cluster(config: dict, found: list[tuple[str, str]]) -> str:
                 out.append(f'<text x="{cx + chip_w - 8}" y="{cy + 15}" font-size="10" fill="{FAINT}" text-anchor="end">{kind}</text>')
         columns[x] = gy + h + 10
     height = max(columns.values()) + 40
-    entry_y = 72 + 30 + 11  # the first chip of the first group
+    entry_y = 72 + 30 + 11
     cycle = (len(hops) + len(tel)) * .45 + 1.2
     names = ", ".join(rename.get(name, name) for name in hops)
-    return f"""<svg xmlns="http://www.w3.org/2000/svg" width="{width}" height="{height}" viewBox="0 0 {width} {height}" role="img" aria-label="The homelab k3s cluster: {len(found)} Helm releases by namespace. One question passes through {escape(names)}, then its trace lands in Tempo.">
+    return f"""<svg xmlns="http://www.w3.org/2000/svg" width="{width}" height="{height}" viewBox="0 0 {width} {height}" role="img" aria-label="The homelab k3s cluster: {len(found)} Argo CD applications by namespace. One question passes through {escape(names)}, then its trace lands in Tempo.">
   <style>
     .hop {{ animation: hop {cycle:.1f}s linear infinite backwards; }}
     .tel {{ animation: tel {cycle:.1f}s linear infinite backwards; }}
@@ -371,8 +349,8 @@ def cluster(config: dict, found: list[tuple[str, str]]) -> str:
   </style>
   <g font-family="{MONO}">
     <rect x=".5" y=".5" width="{width - 1}" height="{height - 1}" rx="12" fill="{INK}" stroke="{LINE}"/>
-    <text x="20" y="32" font-size="13" fill="{FG}">helmfile list</text>
-    <text x="820" y="32" text-anchor="end" font-size="12" fill="{FAINT}">k3s · one node · {len(found)} releases</text>
+    <text x="20" y="32" font-size="13" fill="{FG}">argocd app list</text>
+    <text x="820" y="32" text-anchor="end" font-size="12" fill="{FAINT}">{escape(settings.get("nodes", "k3s"))} · {len(found)} applications</text>
     <rect x="150" y="56" width="680" height="{height - 96}" rx="12" fill="none" stroke="{LINE}" stroke-dasharray="4 4"/>
     <text x="164" y="52" font-size="10.5" fill="{FAINT}" letter-spacing=".1em">CLUSTER homelab</text>
     <rect x="12" y="{entry_y - 26}" width="116" height="52" rx="9" fill="{RAISE}" stroke="{LINE}"/>
@@ -404,16 +382,17 @@ def main() -> None:
             repositories = owned_repositories(login, token)
         with span("github.achievements"):
             write(output / "achievements.svg", achievements.render(achievements.collect(login, token)))
-        if repositories:  # without the repo list, keep yesterday's languages and hero cards
+        if repositories:
             with span("github.languages", sum(1 for repo in repositories if cards.counts_for_languages(repo, login))):
                 write(output / "languages.svg", cards.languages_card(cards.language_totals(repositories, login, token)))
         if token:
             with span("graphql.contributions"):
                 write(output / "streak.svg", cards.streak_card(cards.contribution_days(login, token)))
         found: list[tuple[str, str]] = []
-        with span("github.helmfile"):
+        with span("github.values"):
             settings = config["cluster"]
-            found = releases(get_file(f"{login}/{settings['repo']}", settings["helmfile"], token))
+            values = get_file(f"{login}/{settings['repo']}", settings["values"], token, settings.get("ref"))
+            found = applications(values, settings.get("hide", []))
         notes: dict[str, str] = {}
         with span("github.nexus"):
             notes = vault(get_tarball(f"{login}/{config['nexus']['repo']}", token))
@@ -428,12 +407,10 @@ def main() -> None:
             with span("render.cluster", len(found)):
                 write(output / "cluster.svg", cluster(config, found))
 
-    # SPANS holds children before their parent; show the root first, then children by start time.
     root_span = SPANS[-1]
     ordered = [root_span] + sorted(SPANS[:-1], key=lambda item: item["start"])
     for item in ordered:
         print(f"{'ok ' if item['ok'] else 'ERR'} {item['duration'] * 1000:7.0f} ms  {item['name']}")
-    # A failed step keeps last run's card; the job still commits the rest.
     failed = [item["name"] for item in ordered if not item["ok"]]
     if failed:
         print(f"::warning::steps failed: {', '.join(failed)}")

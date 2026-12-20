@@ -20,9 +20,10 @@ def get(path: str, token: str | None) -> dict | list:
     return _request(f"{API}{path}", token)
 
 
-def get_file(repo: str, path: str, token: str | None) -> str:
+def get_file(repo: str, path: str, token: str | None, ref: str | None = None) -> str:
+    query = f"?ref={urllib.parse.quote(ref)}" if ref else ""
     request = urllib.request.Request(
-        f"{API}/repos/{repo}/contents/{urllib.parse.quote(path)}",
+        f"{API}/repos/{repo}/contents/{urllib.parse.quote(path)}{query}",
         headers={"Accept": "application/vnd.github.raw", "User-Agent": USER_AGENT},
     )
     if token:
@@ -55,7 +56,6 @@ def owned_repositories(login: str, token: str | None) -> list[dict]:
 
 
 def get_tarball(repo: str, token: str | None) -> bytes:
-    """The default branch as a .tar.gz: one request, however many files the repository holds."""
     request = urllib.request.Request(f"{API}/repos/{repo}/tarball", headers={"User-Agent": USER_AGENT})
     if token:
         request.add_header("Authorization", f"Bearer {token}")
