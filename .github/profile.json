@@ -21,8 +21,16 @@
       "role": "MCP tool server"
     },
     {
+      "repo": "agent-llm",
+      "role": "llm gateway · thinking on demand"
+    },
+    {
       "repo": "homelab-ui",
-      "role": "portal · assistant · tasker"
+      "role": "portal · platform · map"
+    },
+    {
+      "repo": "chat-bridge",
+      "role": "open webui · agents as models"
     },
     {
       "repo": "homelab-infra",
@@ -43,7 +51,7 @@
     },
     {
       "repo": "portal-service",
-      "role": "preferences · issues"
+      "role": "portal preferences"
     },
     {
       "repo": "nexus",

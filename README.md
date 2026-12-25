@@ -21,7 +21,7 @@
 
 ## The homelab
 
-**[homelab-infra](https://github.com/s-toufik/homelab-infra)** runs the whole platform on two servers in one k3s cluster, reachable only over Tailscale. Argo CD deploys its newest release tag: sign-in with Keycloak for every app and every platform UI, secrets in OpenBao, PostgreSQL, Kafka, Prometheus, Loki and Tempo, local models behind llama-swap. Every app is built on the chart from **[kube-charts](https://github.com/s-toufik/kube-charts)** and released by the shared workflows of **[ci-workflows](https://github.com/s-toufik/ci-workflows)**: a tag on main builds, scans, signs and deploys it.
+**[homelab-infra](https://github.com/s-toufik/homelab-infra)** runs the whole platform on two servers in one k3s cluster, reachable only over Tailscale. Argo CD deploys its newest release tag: sign-in with Keycloak for every app and every platform UI, secrets in OpenBao, PostgreSQL, Kafka, Prometheus, Loki and Tempo, a chat with the agents in Open WebUI, and every model, hosted or local, behind one LLM gateway. Every app is built on the chart from **[kube-charts](https://github.com/s-toufik/kube-charts)** and released by the shared workflows of **[ci-workflows](https://github.com/s-toufik/ci-workflows)**: a tag on main builds, scans, signs and deploys it.
 
 The map below is read every day from homelab-infra's `gitops/values.yaml`, one Argo CD application per chip. The numbered ones light up in turn to follow one question, from the browser to the model, and then its trace lands in Tempo.
 
@@ -42,16 +42,18 @@ The map below is read every day from homelab-infra's `gitops/values.yaml`, one A
 **Agents**
 - [agent-runtime](https://github.com/s-toufik/agent-runtime): planning, execution, reflection and decision-making workflows that produce reliable answers; a supervisor delegates to specialist agents over A2A
 - [agent-toolbox](https://github.com/s-toufik/agent-toolbox): the MCP tool server the agent calls
+- [agent-llm](https://github.com/s-toufik/agent-llm): the LLM gateway on LiteLLM: one address for every model, fallbacks, thinking on demand per provider, a key per client
+- [chat-bridge](https://github.com/s-toufik/chat-bridge): the agents as an OpenAI-compatible chat API, so Open WebUI talks to them with the person's own token
 
 **Homelab**
-- [homelab-ui](https://github.com/s-toufik/homelab-ui): the portal: the assistant and its agents, Tasker, Kitchen, issues, and a launcher for every platform UI
+- [homelab-ui](https://github.com/s-toufik/homelab-ui): the portal (Center, Today, Platform, Map) and the Tasker and Kitchen apps
 - [homelab-infra](https://github.com/s-toufik/homelab-infra): the whole platform on two servers in one k3s cluster, deployed by Argo CD
 - [kube-charts](https://github.com/s-toufik/kube-charts): the app chart every homelab app is built on
 - [ci-workflows](https://github.com/s-toufik/ci-workflows): the shared checks and the signed, scanned releases that deploy themselves
 - [kitchen-atelier](https://github.com/s-toufik/kitchen-atelier): the backend behind the homelab's recipe and nutrition studio
 - [tasker-service](https://github.com/s-toufik/tasker-service): runs the portal's Tasker workflows on the server, on a schedule or on demand
 - [notification-service](https://github.com/s-toufik/notification-service): delivers notifications to Slack and email, asked for over Kafka
-- [portal-service](https://github.com/s-toufik/portal-service): the portal's own data: preferences and reported issues
+- [portal-service](https://github.com/s-toufik/portal-service): the portal's own data: preferences
 
 **Knowledge**
 - [nexus](https://github.com/s-toufik/nexus): my knowledge hub, an Obsidian vault of projects, ideas, learning paths and sources
